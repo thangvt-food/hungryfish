@@ -34,6 +34,7 @@ const deathEl = el("death");
 const deathSub = el("death-sub");
 const soundBtn = el("btn-sound");
 const updateBtn = el("btn-update");
+let appVersion = "";
 const dashCool = el("dash-cool");
 const dashSecs = el("dash-secs");
 const dashSlot = el("slot-dash");
@@ -990,7 +991,7 @@ async function checkForUpdate(manual) {
     const u = await invoke("check_update");
     updateBtn.disabled = false;
     if (!u) {
-      if (manual) fail("Bạn đang ở bản mới nhất.", true);
+      if (manual) fail("Bạn đang ở bản " + (appVersion || "?") + ", mới nhất.", true);
       else statusEl.classList.add("hidden");
       return;
     }
@@ -1057,6 +1058,8 @@ updateBtn.addEventListener("click", () => {
   pump();
   try {
     const info = await invoke("app_info");
+    appVersion = info.version || "";
+    el("ver").textContent = "v" + appVersion;
     if (!info.bundled) {
       updateBtn.textContent = "Bản dựng (dev)";
     } else {
