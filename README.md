@@ -49,7 +49,9 @@ trưởng thành vẫn leo được lên bậc cao nhất.
 | `updater-key` | chạy tay 1 lần | sinh cặp khoá updater |
 
 Trong game có nút **Kiểm tra bản mới**: đọc manifest từ Releases, tải AppImage đã ký,
-verify chữ ký, ghi đè file `.AppImage` đang chạy và khởi động lại.
+verify chữ ký, ghi đè file `.AppImage` đang chạy và khởi động lại. Bản mới nằm đè lên file
+cũ nên tên file vẫn giữ số phiên bản lần đầu tải về; muốn phát hành bản mới thì chạy
+`tools/release.sh X.Y.Z` (commit + tag + push, CI lo phần còn lại).
 
 Distro Arch/CachyOS chỉ còn libfuse3, mà runtime của AppImage cần FUSE 2, nên chạy:
 

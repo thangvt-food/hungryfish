@@ -1020,7 +1020,8 @@ async function installUpdate() {
   try {
     const v = await invoke("apply_update");
     updateBtn.textContent = "Đã cài " + v;
-    fail("Đã cài " + v + " — app sẽ tự khởi động lại.", true);
+    fail("Đã cài " + v + " — app đang tự khởi động lại.", true);
+    await invoke("relaunch");
   } catch (err) {
     updateBtn.disabled = false;
     updateBtn.textContent = "Kiểm tra bản mới";

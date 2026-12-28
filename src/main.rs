@@ -74,9 +74,20 @@ fn app_info(app: tauri::AppHandle) -> serde_json::Value {
     })
 }
 
+/// The updater defaults its install target to `current_exe()`, which inside an AppImage is the
+/// binary unpacked into a temp dir — writing there would throw the update away at exit. The
+/// runtime tells us the real file through `$APPIMAGE`, and that is the only path worth installing to.
+fn updater(app: &tauri::AppHandle) -> Result<tauri_plugin_updater::Updater, String> {
+    let mut builder = app.updater_builder();
+    if let Ok(image) = std::env::var("APPIMAGE") {
+        builder = builder.executable_path(std::path::PathBuf::from(image));
+    }
+    builder.build().map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 async fn check_update(app: tauri::AppHandle) -> Result<Option<serde_json::Value>, String> {
-    let updater = app.updater().map_err(|e| e.to_string())?;
+    let updater = updater(&app)?;
     let found = updater.check().await.map_err(|e| e.to_string())?;
     Ok(found.map(|u| {
         serde_json::json!({
@@ -91,7 +102,7 @@ async fn check_update(app: tauri::AppHandle) -> Result<Option<serde_json::Value>
 /// Downloads, verifies the minisign signature, swaps the AppImage and restarts.
 #[tauri::command]
 async fn apply_update(app: tauri::AppHandle) -> Result<String, String> {
-    let updater = app.updater().map_err(|e| e.to_string())?;
+    let updater = updater(&app)?;
     let Some(update) = updater.check().await.map_err(|e| e.to_string())? else {
         return Err("Bạn đang ở phiên bản mới nhất.".to_string());
     };
@@ -110,6 +121,33 @@ async fn apply_update(app: tauri::AppHandle) -> Result<String, String> {
         .await
         .map_err(|e| e.to_string())?;
     Ok(version)
+}
+
+/// Whether the running AppImage was extracted to a directory instead of mounted through FUSE.
+fn launched_extracted(appdir: Option<&str>) -> bool {
+    appdir.is_some_and(|d| !d.contains(".mount_"))
+}
+
+/// Relaunches after an update. Tauri's own restart re-execs `$APPIMAGE` with the argv it can
+/// still see, but the AppImage runtime eats `--appimage-extract-and-run` — and a box with only
+/// libfuse3 cannot mount the image without it, so the flag has to be put back by hand.
+#[tauri::command]
+fn relaunch(app: tauri::AppHandle) {
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_millis(700));
+        let extracted = launched_extracted(std::env::var("APPDIR").ok().as_deref());
+        if let Ok(image) = std::env::var("APPIMAGE") {
+            if extracted {
+                let cmd = std::process::Command::new(image)
+                    .arg("--appimage-extract-and-run")
+                    .spawn();
+                if cmd.is_ok() {
+                    std::process::exit(0);
+                }
+            }
+        }
+        app.restart();
+    });
 }
 
 fn run_sim(state: Arc<Shared>) {
@@ -173,8 +211,23 @@ fn main() {
             reset_game,
             app_info,
             check_update,
-            apply_update
+            apply_update,
+            relaunch
         ])
         .run(tauri::generate_context!())
         .expect("error while running Hungry Fish");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::launched_extracted;
+
+    #[test]
+    fn only_an_extracted_appimage_needs_the_flag_back() {
+        assert!(!launched_extracted(Some("/tmp/.mount_HungryFishAb12cd")));
+        assert!(launched_extracted(Some(
+            "/tmp/appimage_extracted_7e7577365dee8e8e7978ed011551572b"
+        )));
+        assert!(!launched_extracted(None));
+    }
 }
