@@ -1356,66 +1356,112 @@ mod tests {
         }
     }
 
-    /// A greedy little fish: run from jaws, chase the nearest bite. Used to prove
-    /// the progression curve is actually climbable, not just renderable.
+    /// A competent little fish: run from jaws that can actually catch you, keep
+    /// sweeping toward dinner while escaping, hug away from the walls. Used to
+    /// prove the progression curve is climbable, not just renderable.
     fn autopilot(w: &World) -> Input {
         let p = &w.player;
-        let (mut fx_, mut fy_) = (0.0f32, 0.0f32);
-        let mut scared = false;
+        let spd = 252.0 * (1.0 - ((p.f.r - 16.0) / 620.0).min(0.46));
+        let mut threat = f32::MAX;
+        let (mut ex, mut ey) = (0.0f32, 0.0f32);
+        let mut prey = f32::MAX;
+        let (mut tx, mut ty) = (0.0f32, 0.0f32);
+
         for f in &w.fish {
             let dx = f.x - p.f.x;
             let dy = f.y - p.f.y;
             let d = (dx * dx + dy * dy).sqrt().max(1.0);
-            if can_swallow(f.r, p.f.r) && d < 460.0 {
-                scared = true;
-                let k = 460.0 - d;
-                fx_ -= dx / d * k;
-                fy_ -= dy / d * k;
+            if can_swallow(f.r, p.f.r) {
+                // a jaw that cannot outrun us is no reason to abandon a meal
+                if d < 1.9 * spd + 90.0 || f.sp.cruise() >= spd {
+                    if d < threat {
+                        threat = d;
+                        ex = -dx / d;
+                        ey = -dy / d;
+                    }
+                }
+            } else if can_swallow(p.f.r, f.r) && d < prey {
+                prey = d;
+                tx = dx / d;
+                ty = dy / d;
             }
         }
-        let (mut tx, mut ty) = (fx_, fy_);
-        if !scared {
-            let mut best = f32::MAX;
-            for f in &w.fish {
-                let dx = f.x - p.f.x;
-                let dy = f.y - p.f.y;
-                let d = (dx * dx + dy * dy).sqrt();
-                if can_swallow(p.f.r, f.r) && d < best {
-                    best = d;
-                    tx = dx;
-                    ty = dy;
-                }
-            }
+
+        // the edges of the reef are where slow pursuers get you pinned
+        let m = 190.0;
+        let (mut wx, mut wy) = (0.0f32, 0.0f32);
+        if p.f.x < m {
+            wx += (m - p.f.x) / m;
+        }
+        if p.f.x > WORLD_W - m {
+            wx -= (p.f.x - (WORLD_W - m)) / m;
+        }
+        if p.f.y < m {
+            wy += (m - p.f.y) / m;
+        }
+        if p.f.y > WORLD_H - m {
+            wy -= (p.f.y - (WORLD_H - m)) / m;
+        }
+
+        let (mut ax, mut ay, mut dash) = (0.0f32, 0.0f32, 0u8);
+        if threat <= 150.0 {
+            (ax, ay, dash) = (ex, ey, 1);
+        } else if threat < prey {
+            (ax, ay, dash) = (ex * 1.25 + tx, ey * 1.25 + ty, (threat < 300.0) as u8);
+        } else if prey < f32::MAX {
+            (ax, ay, dash) = (tx, ty, (prey > 120.0) as u8);
         }
         Input {
-            ax: tx,
-            ay: ty,
+            ax: ax + wx * 1.6,
+            ay: ay + wy * 1.6,
             mx: 0.0,
             my: 0.0,
-            actions: if scared { 1 } else { 0 },
+            actions: dash,
         }
     }
 
     #[test]
     fn a_decent_player_can_climb_to_the_top_tier() {
-        let mut w = World::new();
-        let mut peak = 1u8;
-        for _ in 0..14400 {
-            let inp = autopilot(&w);
-            w.step(DT, &inp);
-            peak = peak.max(w.player.tier);
+        // Several reefs, because one emergent trajectory proves nothing: a
+        // single run can lock into a corner and stall for minutes.
+        let seeds = [
+            0x2545_F491_4F6C_DD1Du64,
+            0x9E37_79B9_7F4A_7C15u64,
+            0x51A7_F3B7_2F90_31F3u64,
+            0xC2B2_AE3D_27D4_EB4Fu64,
+        ];
+        for seed in seeds {
+            let mut w = World::new();
+            w.rng = Rng(seed);
+            let mut peak = 1u8;
+            for _ in 0..21600 {
+                let inp = autopilot(&w);
+                w.step(DT, &inp);
+                peak = peak.max(w.player.tier);
+            }
+            assert!(
+                peak >= 4,
+                "reef {:#x}: autopilot never left tier {} (r={:.0}, eaten={}, deaths={})",
+                seed,
+                peak,
+                w.player.f.r,
+                w.player.eaten,
+                w.player.deaths
+            );
+            assert!(
+                w.player.deaths <= 8,
+                "reef {:#x}: dying {} times is a treadmill, not a game",
+                seed,
+                w.player.deaths
+            );
+            assert!(
+                w.player.score > 800,
+                "reef {:#x}: score {} after climbing to tier {}",
+                seed,
+                w.player.score,
+                peak
+            );
         }
-        assert!(
-            w.player.tier >= 4,
-            "autopilot stalled at tier {} with r={:.0}, eaten={}, deaths={}",
-            w.player.tier,
-            w.player.f.r,
-            w.player.eaten,
-            w.player.deaths
-        );
-        assert!(peak >= 4);
-        assert!(w.player.deaths <= 12, "reef is lethal beyond repair: {}", w.player.deaths);
-        assert!(w.player.score > 500);
     }
 
     #[test]

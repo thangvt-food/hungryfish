@@ -50,3 +50,10 @@ trưởng thành vẫn leo được lên bậc cao nhất.
 
 Trong game có nút **Kiểm tra bản mới**: đọc manifest từ Releases, tải AppImage đã ký,
 verify chữ ký, ghi đè file `.AppImage` đang chạy và khởi động lại.
+
+Distro Arch/CachyOS chỉ còn libfuse3, mà runtime của AppImage cần FUSE 2, nên chạy:
+
+```sh
+chmod +x HungryFish_0.2.0_amd64.AppImage
+./HungryFish_0.2.0_amd64.AppImage --appimage-extract-and-run
+```
