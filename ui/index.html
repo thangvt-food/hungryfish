@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <title>Cá Lớn Nuốt Cá Bé</title>
+    <link rel="stylesheet" href="app.css" />
+  </head>
+  <body>
+    <canvas id="stage"></canvas>
+
+    <div id="topbar">
+      <div class="brand">CÁ LỚN <i>NUỐT</i> CÁ BÉ</div>
+      <div class="stats">
+        <div class="stat"><b id="s-tier">1</b><i>bậc</i></div>
+        <div class="stat"><b id="s-mass">16</b><i>cỡ</i></div>
+        <div class="stat"><b id="s-score">0</b><i>điểm</i></div>
+        <div class="stat"><b id="s-eaten">0</b><i>đã ăn</i></div>
+        <div class="stat"><b id="s-time">0:00</b><i>thời gian</i></div>
+        <div class="stat combo" id="s-combo-wrap"><b id="s-combo">0</b><i>chuỗi</i></div>
+      </div>
+      <div class="tools">
+        <button id="btn-sound">Âm thanh: bật</button>
+        <button id="btn-update">Kiểm tra bản mới</button>
+        <button id="btn-pause">Tạm dừng</button>
+        <button id="btn-reset">Chơi lại</button>
+      </div>
+    </div>
+
+    <div id="chain"></div>
+
+    <div id="vitals">
+      <div class="bar grow">
+        <span id="grow-fill"></span>
+        <em id="grow-text">Lên bậc</em>
+      </div>
+      <div class="bar stam">
+        <span id="stam-fill"></span>
+        <em id="stam-text">Sức bơi</em>
+      </div>
+    </div>
+
+    <div id="abilities">
+      <div class="slot" id="slot-dash">
+        <div class="key">SPACE</div>
+        <div class="glyph">»</div>
+        <div class="cool" id="dash-cool"></div>
+        <div class="secs" id="dash-secs"></div>
+        <div class="name">Bứt</div>
+      </div>
+    </div>
+
+    <canvas id="minimap" width="196" height="140"></canvas>
+    <div class="hint">Chuột: bơi theo con trỏ · Space / chuột trái: bứt · Esc: tạm dừng · Lớn hơn 14% là nuốt được</div>
+
+    <div class="pill hidden" id="status"></div>
+
+    <div class="overlay hidden" id="death">
+      <h2>BỊ NUỐT</h2>
+      <p id="death-sub"></p>
+    </div>
+
+    <div class="overlay hidden" id="pause">
+      <h2>TẠM DỪNG</h2>
+      <p>Esc để bơi tiếp</p>
+    </div>
+
+    <script src="game.js"></script>
+  </body>
+</html>

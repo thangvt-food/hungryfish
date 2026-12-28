@@ -1,0 +1,49 @@
+name: publish
+
+# Push a tag `vX.Y.Z` (or run manually) to build the signed AppImage,
+# publish it to GitHub Releases and refresh the updater manifest.
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  linux:
+    name: Linux AppImage + updater artifacts
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: System libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf xdg-utils
+
+      - name: Tests must pass before publishing
+        run: cargo test
+
+      - name: Build, sign and release
+        uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tagName: v__VERSION__
+          releaseName: HungryFish v__VERSION__
+          releaseBody: |
+            Tự cập nhật: mở game, bấm "Kiểm tra bản mới" -> "Cập nhật".
+            Tải tay: chạy `chmod +x` file AppImage rồi double-click.
+          releaseDraft: false
+          prerelease: false
+          args: --bundles appimage

@@ -1,0 +1,43 @@
+name: updater-key
+
+# One-time helper. Needs the repo secret UPDATER_PASSPHRASE (any random string).
+# It prints the PUBLIC key to paste into tauri.conf.json and stores the PRIVATE
+# key as a downloadable artifact that must be deleted right after adding it as
+# the TAURI_SIGNING_PRIVATE_KEY secret.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Generate minisign keypair
+        env:
+          PASSPHRASE: ${{ secrets.UPDATER_PASSPHRASE }}
+          KEY_PATH: ${{ runner.temp }}/updater.key
+        run: |
+          if [ -z "$PASSPHRASE" ]; then
+            echo "Set the repo secret UPDATER_PASSPHRASE first." >&2
+            exit 1
+          fi
+          npm install -g @tauri-apps/cli@v2
+          tauri signer generate --password "$PASSPHRASE" --write-keys "$KEY_PATH" --force
+          echo
+          echo "===== PUBLIC KEY -> tauri.conf.json plugins.updater.pubkey ====="
+          cat "$KEY_PATH.pub"
+          echo
+
+      - name: Publish private key as a short lived artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: updater-private-key
+          path: ${{ runner.temp }}/updater.key
+          retention-days: 1

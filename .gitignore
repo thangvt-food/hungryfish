@@ -1,0 +1,16 @@
+# artefacts of cargo / tauri-build
+/target
+/gen
+
+# art pipeline: raw AI gens stay local, the keyed sprites live in ui/art
+/vibe_images
+__pycache__/
+*.pyc
+
+# superseded melee prototype, kept on disk only
+/.prev-melee
+
+# updater signing material must never be committed
+*.key
+*.key.pub
+.env
