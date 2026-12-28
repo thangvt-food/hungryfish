@@ -458,6 +458,21 @@ body {
     padding: 5px 8px;
     font-size: 10.5px;
   }
+  /* the buttons must never be pushed off screen: they shrink and ellipsize */
+  .stats {
+    flex: 0 0 auto;
+  }
+  .tools {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin-left: auto;
+  }
+  .tools button {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   #vitals,
   #chain {
     width: 198px;
