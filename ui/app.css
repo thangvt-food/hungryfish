@@ -345,6 +345,8 @@ body {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   opacity: 0;
+  /* the countdown must stay readable over the glyph */
+  background: radial-gradient(circle, rgba(2, 10, 18, 0.88) 0 62%, transparent 66%);
 }
 .slot.ready {
   border-color: rgba(121, 230, 255, 0.6);
@@ -434,4 +436,34 @@ body {
 .pill.ok {
   color: #b8f4d9;
   border-color: rgba(95, 224, 168, 0.5);
+}
+
+/* --------------------------- narrow windows --------------------------- */
+@media (max-width: 940px) {
+  #topbar {
+    gap: 9px;
+    padding: 0 10px;
+  }
+  .brand {
+    display: none;
+  }
+  .stat {
+    min-width: 44px;
+    padding: 3px 5px;
+  }
+  .stat b {
+    font-size: 13px;
+  }
+  .tools button {
+    padding: 5px 8px;
+    font-size: 10.5px;
+  }
+  #vitals,
+  #chain {
+    width: 198px;
+  }
+  #minimap {
+    width: 158px;
+    height: 113px;
+  }
 }
