@@ -1,6 +1,6 @@
 [package]
 name = "hungryfish"
-version = "0.2.1"
+version = "0.2.2"
 description = "Cá lớn nuốt cá bé - top-down underwater food web"
 edition = "2021"
 rust-version = "1.77"
